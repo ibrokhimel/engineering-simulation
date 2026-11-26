@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+*.key
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+*.log
+# solver binary is downloaded by scripts/setup_solver.ps1 (not committed, ~40 MB)
+solver/bin/*.exe
+solver/dl/
+# per-run solver working folders
+runs/
+.pytest_cache/
+
+# React build is committed so the app runs without Node.js
+!web/dist/
+*.tsbuildinfo

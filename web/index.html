@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beam FEA Studio</title>
+  <link rel="preload" href="/static/vendor/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/plotly.min.js"></script>
+</head>
+<body>
+<!-- Line icons (lucide, ISC licence), 1.5 stroke, referenced with <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="mark" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18"/><path d="M4 10h16v4H4"/></svg>
+    <span class="wordmark">Beam FEA Studio</span>
+    <span class="subtitle">Cantilever beam analysis in CalculiX</span>
+  </div>
+  <div id="solver-pill" class="solver" role="status"><i class="dot"></i><span>Checking solver</span></div>
+</header>
+
+<main class="layout">
+  <!-- ======================= Setup ======================= -->
+  <aside class="sidebar" aria-label="Analysis setup">
+    <form id="form" novalidate>
+      <div class="form-body">
+        <div class="field">
+          <label for="name">Run name</label>
+          <input id="name" name="name" type="text" maxlength="60" value="Baseline" autocomplete="off">
+        </div>
+
+        <svg id="schematic" viewBox="0 0 320 120" role="img" aria-label="Beam schematic"></svg>
+
+        <fieldset>
+          <legend>Geometry</legend>
+          <div class="grid3">
+            <div class="field"><label for="length_mm">Length L</label>
+              <div class="unit"><input id="length_mm" name="length_mm" type="number" step="any" min="0"><span>mm</span></div></div>
+            <div class="field"><label for="width_mm">Width b</label>
+              <div class="unit"><input id="width_mm" name="width_mm" type="number" step="any" min="0"><span>mm</span></div></div>
+            <div class="field"><label for="height_mm">Height h</label>
+              <div class="unit"><input id="height_mm" name="height_mm" type="number" step="any" min="0"><span>mm</span></div></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Material</legend>
+          <div class="field">
+            <label for="material">Preset</label>
+            <select id="material" name="material"></select>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="E_GPa">Young's modulus E</label>
+              <div class="unit"><input id="E_GPa" name="E_GPa" type="number" step="any"><span>GPa</span></div></div>
+            <div class="field"><label for="nu">Poisson's ratio ν</label>
+              <div class="unit"><input id="nu" name="nu" type="number" step="any"><span>–</span></div></div>
+            <div class="field"><label for="rho_kg_m3">Density ρ</label>
+              <div class="unit"><input id="rho_kg_m3" name="rho_kg_m3" type="number" step="any"><span>kg/m³</span></div></div>
+            <div class="field"><label for="yield_MPa">Yield strength</label>
+              <div class="unit"><input id="yield_MPa" name="yield_MPa" type="number" step="any"><span>MPa</span></div></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Load</legend>
+          <div class="segmented" role="radiogroup" aria-label="Load case">
+            <label><input type="radio" name="load_case" value="tip_point" checked><span>Point load at tip</span></label>
+            <label><input type="radio" name="load_case" value="uniform"><span>Uniform along span</span></label>
+          </div>
+          <div class="field">
+            <label for="load_value" id="load-label">Tip load P, downward</label>
+            <div class="unit"><input id="load_value" name="load_value" type="number" step="any"><span id="load-unit">N</span></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Mesh</legend>
+          <div class="segmented" role="radiogroup" aria-label="Mesh density">
+            <label><input type="radio" name="mesh" value="coarse"><span>Coarse</span></label>
+            <label><input type="radio" name="mesh" value="medium" checked><span>Medium</span></label>
+            <label><input type="radio" name="mesh" value="fine"><span>Fine</span></label>
+          </div>
+          <p class="hint mono" id="mesh-hint"></p>
+        </fieldset>
+
+        <details class="advanced">
+          <summary><svg class="icon chev"><use href="#i-chevron"/></svg>Advanced</summary>
+          <div class="field">
+            <label for="support">Support at x = 0</label>
+            <select id="support" name="support">
+              <option value="clamped">Clamped, fixed end</option>
+              <option value="none">None, unsupported (shows failure handling)</option>
+            </select>
+          </div>
+        </details>
+
+        <div id="form-errors" class="form-errors" role="alert" hidden></div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="run-btn" class="btn primary">
+          <span class="btn-label">Run analysis</span><kbd>Ctrl ↵</kbd>
+        </button>
+        <button type="button" id="cancel-btn" class="btn" hidden>Cancel</button>
+        <button type="button" id="reset-btn" class="btn ghost icon-btn" title="Restore default inputs" aria-label="Restore default inputs">
+          <svg class="icon"><use href="#i-reset"/></svg>
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- ======================= Output ======================= -->
+  <section class="content" aria-label="Results">
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="results">Results</button>
+      <button role="tab" aria-selected="false" data-tab="verify">Verification</button>
+      <button role="tab" aria-selected="false" data-tab="compare">Compare runs <span id="history-count" class="count"></span></button>
+      <button role="tab" aria-selected="false" data-tab="files">Solver files</button>
+    </nav>
+
+    <div id="progress" class="progress" hidden aria-live="polite">
+      <ol class="stepper">
+        <li data-stage="meshing"><svg class="icon"><use href="#i-check"/></svg>Mesh</li>
+        <li data-stage="writing_input"><svg class="icon"><use href="#i-check"/></svg>Input deck</li>
+        <li data-stage="solving"><svg class="icon"><use href="#i-check"/></svg>CalculiX solve</li>
+        <li data-stage="parsing"><svg class="icon"><use href="#i-check"/></svg>Results and checks</li>
+      </ol>
+      <p id="progress-msg" class="progress-msg"></p>
+    </div>
+
+    <div id="banner" class="banner" hidden role="alert"></div>
+
+    <!-- Results -->
+    <div class="tabpanel" data-panel="results">
+      <div id="empty" class="empty">
+        <h2>Set up a beam and run it</h2>
+        <p>The app builds a 3D finite element model, runs the CalculiX solver for the static load and the natural
+          frequencies, reads its result files and checks every number against beam theory.</p>
+      </div>
+      <div id="results" hidden>
+        <div class="run-head">
+          <h1 id="run-name"></h1>
+          <p id="run-meta" class="meta mono"></p>
+        </div>
+        <div id="warnings"></div>
+        <div class="kpis" id="kpis"></div>
+
+        <div class="card hero">
+          <div class="card-head">
+            <h3>3D model</h3>
+            <div class="controls">
+              <label>Show <select id="view-select"></select></label>
+              <label id="field-wrap">Colour by <select id="field-select">
+                <option value="vm">von Mises stress</option>
+                <option value="sxx">Bending stress σxx</option>
+                <option value="umag">Displacement |u|</option>
+              </select></label>
+              <label>Exaggeration <input id="scale" type="range" min="0" max="3" step="0.05" value="1"> <output id="scale-out" class="mono"></output></label>
+            </div>
+          </div>
+          <div id="plot3d" class="plot3d"></div>
+          <p class="hint" id="plot-note"></p>
+        </div>
+
+        <div class="split">
+          <div class="card">
+            <div class="card-head"><h3>Deflection along the span</h3>
+              <span class="legend"><i class="sw ring"></i>CalculiX, neutral axis <i class="sw line s2"></i>Euler-Bernoulli formula</span></div>
+            <div id="plot-curve" class="plot2d"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Natural frequencies</h3></div>
+            <ul class="modes" id="modes-list"></ul>
+            <p class="hint">Select a mode to animate it in the 3D model</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verification -->
+    <div class="tabpanel" data-panel="verify" hidden>
+      <div id="verify-empty" class="empty"><p>Run an analysis to see the verification</p></div>
+      <div id="verify" hidden>
+        <div class="section-head">
+          <h2>Verification against beam theory</h2>
+          <p class="lead">Every FE result is compared with an independent closed-form solution. Differences within
+            tolerance confirm that the model, loads, units and result parsing are right.</p>
+        </div>
+        <div id="verify-summary" class="verify-summary"></div>
+        <div class="card flush"><div class="table-wrap"><table class="table" id="checks-table"></table></div></div>
+        <h3 class="sub-head">Assumptions</h3>
+        <ul class="assumptions">
+          <li>Linear elastic, isotropic material and small deflections (linear geometry)</li>
+          <li>Clamped end: every node on the face x = 0 is fixed in x, y and z</li>
+          <li>The tip load is spread as a uniform shear traction over the end face. The uniform load acts as pressure on the top face.</li>
+          <li>Mesh of 20-node quadratic hexahedra (C3D20R, reduced integration), generated by this app</li>
+          <li>Root stress is read at least one beam height from the clamp and projected to x = 0. The raw peak at the
+            clamp corners is a mathematical singularity that grows with mesh refinement, so it is shown separately.</li>
+          <li>Frequencies are for the unloaded beam, with no stress stiffening. Analytical values use Euler-Bernoulli
+            theory, which overestimates higher modes and short beams.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Compare -->
+    <div class="tabpanel" data-panel="compare" hidden>
+      <div class="section-head">
+        <h2>Run history</h2>
+        <p class="lead">Select up to 4 completed runs. The first one you select is the baseline for the change in %.</p>
+      </div>
+      <div class="card flush"><div class="table-wrap"><table class="table" id="history-table"></table></div></div>
+      <div id="compare" hidden>
+        <h3 class="sub-head">Comparison</h3>
+        <div class="card flush"><div class="table-wrap"><table class="table" id="compare-table"></table></div></div>
+        <div class="card"><div class="card-head"><h3>Deflection curves</h3><span class="legend" id="compare-legend"></span></div>
+          <div id="plot-compare" class="plot2d"></div></div>
+      </div>
+    </div>
+
+    <!-- Files -->
+    <div class="tabpanel" data-panel="files" hidden>
+      <div id="files-empty" class="empty"><p>Run an analysis to inspect the solver files</p></div>
+      <div id="files" hidden>
+        <div class="section-head">
+          <h2>Solver files</h2>
+          <p class="lead">The raw files CalculiX read and wrote for this run. Everything on the other tabs is computed from them.</p>
+        </div>
+        <ul class="files" id="file-list"></ul>
+        <h3 class="sub-head">Solver log</h3>
+        <pre id="log" class="log"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
