@@ -9,6 +9,7 @@ import { Badge, Card, CardHead } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/info-tip";
 import { InlineSlider } from "@/components/ui/range-slider-inline";
 import { SafetyGauge } from "@/components/ui/safety-gauge";
+import { AiExplain } from "@/features/ai-explain";
 import { deflectionTraces, LineChart, Model3D, type Field } from "@/features/plots";
 import { fileUrl, type Result, type RunStatus } from "@/lib/api";
 import { fmt, LOAD_LABEL, loadUnit, pct } from "@/lib/format";
@@ -52,8 +53,8 @@ function Kpi({ icon, label, value, unit, sub, tip, delay, accent }: {
   );
 }
 
-export function ResultsView({ status, result, dark, onVerify, onEdit, onComparePrevious }: {
-  status: RunStatus; result: Result; dark: boolean; onVerify: () => void; onEdit: () => void; onComparePrevious?: () => void;
+export function ResultsView({ status, result, dark, aiEnabled = false, onVerify, onEdit, onComparePrevious }: {
+  status: RunStatus; result: Result; dark: boolean; aiEnabled?: boolean; onVerify: () => void; onEdit: () => void; onComparePrevious?: () => void;
 }) {
   const s = result.summary, inp = status.input;
   const [view, setView] = useState("static");
@@ -142,6 +143,11 @@ export function ResultsView({ status, result, dark, onVerify, onEdit, onCompareP
         <Kpi delay={0.2} icon={<Weight className="size-3.5" />} label="Mass" value={s.mass_kg} unit="kg"
           tip="Beam mass from its volume and the material density." sub={<span className="text-xs text-muted-foreground">{fmt(inp.rho_kg_m3)} kg/m³</span>} />
       </div>
+
+      {/* Plain-language explanation (optional, needs an API key) */}
+      <motion.div {...rise} transition={{ delay: 0.21 }}>
+        <AiExplain runId={status.id} enabled={aiEnabled} />
+      </motion.div>
 
       {/* 3D model */}
       <motion.div {...rise} transition={{ delay: 0.22 }}>

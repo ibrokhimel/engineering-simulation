@@ -2,6 +2,8 @@ fastapi==0.165.0
 uvicorn[standard]==0.54.0
 pydantic==2.14.4
 numpy==2.5.5
+# optional: AI explanations (needs ANTHROPIC_API_KEY in .env)
+anthropic==2.13.0
 # tests
 pytest==9.2.0
 httpx==0.28.1

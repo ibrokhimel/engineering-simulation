@@ -264,7 +264,7 @@ export default function App() {
             {/* Enter-only transition: an exit + mode="wait" can stall if the tab changes mid-animation. */}
             <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }}>
                 {tab === "results" && (current
-                  ? <ResultsView status={current.status} result={current.result} dark={theme === "dark"} onVerify={() => setTab("verify")} onEdit={focusSetup}
+                  ? <ResultsView status={current.status} result={current.result} dark={theme === "dark"} aiEnabled={!!health?.ai} onVerify={() => setTab("verify")} onEdit={focusSetup}
                       onComparePrevious={doneCount >= 2 ? compareWithPrevious : undefined} />
                   : <EmptyState onScenario={playScenario} disabled={!!progress || !form} />)}
                 {tab === "verify" && current && <VerifyView result={current.result} />}

@@ -83,7 +83,7 @@ export interface Result {
 }
 
 export interface FieldError { field: string | null; message: string }
-export interface Health { solver_found: boolean; version?: string; message?: string }
+export interface Health { solver_found: boolean; version?: string; message?: string; ai?: boolean }
 
 export interface ApiResponse<T> { ok: boolean; status: number; body: T | null }
 

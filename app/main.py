@@ -12,6 +12,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+import json
+
+from . import explain as ai
 from .model import MATERIALS, BeamInput
 from .runner import ROOT, SolverNotFound, find_ccx, solver_version
 from .service import RunStore
@@ -55,9 +58,10 @@ async def validation_handler(_: Request, exc: RequestValidationError):
 def health():
     try:
         path = find_ccx()
-        return {"solver_found": True, "solver": "CalculiX ccx", "version": solver_version(), "path": path.name}
+        return {"solver_found": True, "solver": "CalculiX ccx", "version": solver_version(), "path": path.name,
+                "ai": ai.available()}
     except SolverNotFound as e:
-        return {"solver_found": False, "message": str(e)}
+        return {"solver_found": False, "message": str(e), "ai": ai.available()}
 
 
 @app.get("/api/materials")
@@ -94,6 +98,30 @@ def get_result(run_id: str):
     if res is None:
         raise HTTPException(404, "No result for this run (still running or failed)")
     return res
+
+
+@app.post("/api/runs/{run_id}/explain")
+def explain_run(run_id: str, refresh: bool = False):
+    """Plain-language explanation by Claude, cached as explain.json next to the solver files."""
+    st, res = store.status(run_id), store.result(run_id)
+    if st is None or res is None:
+        raise HTTPException(404, "No result for this run (still running or failed)")
+    cache = store.run_dir(run_id) / "explain.json"
+    if cache.is_file() and not refresh:
+        return json.loads(cache.read_text(encoding="utf-8"))
+    try:
+        out = ai.explain(st, res)
+    except ai.AIUnavailable as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:  # network, auth, rate limit: the solver result is unaffected
+        reason = {"AuthenticationError": "the API key was rejected",
+                  "PermissionDeniedError": "the API key has no access to this model",
+                  "RateLimitError": "too many requests, wait a minute",
+                  "APIConnectionError": "no connection to the AI service",
+                  "APITimeoutError": "the AI service timed out"}.get(type(e).__name__, type(e).__name__)
+        raise HTTPException(502, f"The AI explanation failed: {reason}. The analysis itself is fine.")
+    cache.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    return out
 
 
 @app.post("/api/runs/{run_id}/cancel")
