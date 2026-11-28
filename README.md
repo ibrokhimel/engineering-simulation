@@ -39,7 +39,7 @@
 - Start the app (see below) and open <http://localhost:8004>.
 - Demo script: [demo/DEMO.md](demo/DEMO.md). It covers 2 input conditions (steel vs aluminium), the comparison, verification and a failure case.
 - To reproduce the verification numbers headlessly, run `.venv\Scripts\python -m demo.run_demo_cases`. It writes [docs/verification.md](docs/verification.md).
-- Video: _to be recorded (see demo/DEMO.md)_.
+- Video: [demo/demo.mp4](demo/demo.mp4) (1 min 33 s, captions, no audio). It is a real run in Chrome, driven by [demo/record_video.py](demo/record_video.py) (Playwright) against the live backend and CalculiX. It shows condition A (steel), the verification tab, condition B (aluminium), the comparison, an invalid input that never reaches the solver, an unsupported beam that the app flags as a failed run, and the solver files. To re-record: start the server with an empty `runs/` folder, then run `python demo/record_video.py <output-dir>` with Playwright installed (`pip install playwright`, `playwright install ffmpeg`; it uses the installed Chrome).
 
 ## Setup and execution
 
